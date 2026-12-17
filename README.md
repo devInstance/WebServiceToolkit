@@ -145,7 +145,7 @@ public class ProductService : IProductService
 
 ## Documentation
 
-- [Usage Guide](docs/USAGE.md) - Step-by-step tutorial (build a paged, searchable Products API) and reference for all three packages
+- [Usage Guide](docs/USAGE.md) - Step-by-step tutorial (build a paged, searchable Products API) and reference for all three packages, also published at [devinstance.net/engineering/webservicetoolkit](https://devinstance.net/engineering/webservicetoolkit)
 - [Getting Started](docs/getting-started.md) - Installation and setup guide
 - [Query Model Binding](docs/query-model-binding.md) - Using `[QueryModel]` and `[QueryName]` attributes
 - [Exception Handling](docs/exception-handling.md) - HTTP exception types and `ControllerUtils`
