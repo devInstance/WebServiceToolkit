@@ -14,9 +14,9 @@ WebServiceToolkit is a .NET library designed to simplify the development of ASP.
 
 | Package | Version | Description |
 |---------|---------|-------------|
-| [DevInstance.WebServiceToolkit](https://www.nuget.org/packages/DevInstance.WebServiceToolkit) | 10.0.1 | Main package with ASP.NET Core integration |
-| [DevInstance.WebServiceToolkit.Common](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Common) | 10.0.1 | Common models and attributes (no ASP.NET Core dependency) |
-| [DevInstance.WebServiceToolkit.Database](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Database) | 10.0.1 | Database query interfaces |
+| [DevInstance.WebServiceToolkit](https://www.nuget.org/packages/DevInstance.WebServiceToolkit) | 10.3.3 | Main package with ASP.NET Core integration |
+| [DevInstance.WebServiceToolkit.Common](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Common) | 10.4.0 | Common models and attributes (no ASP.NET Core dependency) |
+| [DevInstance.WebServiceToolkit.Database](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Database) | 10.0.2 | Database query interfaces |
 
 ## Prerequisites
 
@@ -49,9 +49,10 @@ using DevInstance.WebServiceToolkit.Tools;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add query model binding support
+// Add query model binding support, and WebServiceError bodies for validation 400s
 builder.Services.AddControllers()
-    .AddWebServiceToolkitQuery();
+    .AddWebServiceToolkitQuery()
+    .AddWebServiceToolkitErrors();
 
 // Auto-register services marked with [WebService] attribute
 builder.Services.AddServerWebServices();
@@ -144,12 +145,13 @@ public class ProductService : IProductService
 
 ## Documentation
 
+- [Usage Guide](docs/USAGE.md) - Step-by-step tutorial (build a paged, searchable Products API) and reference for all three packages
 - [Getting Started](docs/getting-started.md) - Installation and setup guide
 - [Query Model Binding](docs/query-model-binding.md) - Using `[QueryModel]` and `[QueryName]` attributes
 - [Exception Handling](docs/exception-handling.md) - HTTP exception types and `ControllerUtils`
 - [Service Registration](docs/service-registration.md) - `[WebService]` and `[WebServiceMock]` attributes
 - [Database Queries](docs/database-queries.md) - `IModelQuery` and related interfaces
-- [Pagination](docs/pagination.md) - `IModelList<T>` and `ModelListResult` for paginated responses
+- [Pagination](docs/pagination.md) - `IModelList<T>` and `ModelListResult` for paginated responses, search highlights
 
 ## API Reference
 
@@ -159,6 +161,8 @@ public class ProductService : IProductService
 |------|-------------|
 | `IModelItem` | Interface with `Id` property for server-assigned identifiers |
 | `IModelList<T>` | Interface for paginated, sortable, searchable collection responses |
+| `IModelListHighlights` | Optional companion to `IModelList<T>`: per-item, per-property search match ranges (10.4.0+) |
+| `HighlightRange` | One search match (`Start`, `Length`); `Segments()` splits text into matched/unmatched parts (10.4.0+) |
 | `ModelItem` | *Obsolete* — base class implementing `IModelItem` |
 | `ModelList<T>` | *Obsolete* — collection response DTO implementing `IModelList<T>` |
 | `ModelListResult` | Builds `IModelList<T>` responses (`CreateList<TList, T>`, `SingleItemList<TList, T>`) |
@@ -193,6 +197,7 @@ public class ProductService : IProductService
 | `IQPageable<T>` | Skip/Take pagination interface |
 | `IQSearchable<T,K>` | Search and lookup by public ID interface |
 | `IQSortable<T>` | Sort by column interface |
+| `IQPageableExtensions.Paginate()` | Applies `Skip(page * size).Take(size)` (zero-based pages) |
 
 ## License
 

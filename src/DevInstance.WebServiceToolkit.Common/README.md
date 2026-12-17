@@ -13,6 +13,8 @@ dotnet add package DevInstance.WebServiceToolkit.Common
 This package provides:
 
 - **Model interfaces** for API responses (`IModelItem`, `IModelList<T>`)
+- **Search highlights** for list responses (`IModelListHighlights`, `HighlightRange`), 10.4.0+
+- **Public id generator** (`IdGenerator`)
 - **Legacy model classes** (`ModelItem`, `ModelList<T>`) — obsolete, kept for backward compatibility
 - **Query model attributes** for parameter binding (`[QueryModel]`, `[QueryName]`)
 - **Utility methods** for creating model responses
@@ -145,6 +147,31 @@ return ModelListResult.SingleItemList<ProductList, Product>(product);
 ```
 
 The overloads without `TList` (`CreateList<T>`, `SingleItemList<T>`) return the obsolete `ModelList<T>` and are obsolete as well.
+
+### IModelListHighlights and HighlightRange (10.4.0+)
+
+A list class can also implement `IModelListHighlights` to send search match positions next to the unchanged items. Clients such as DevInstance.BlazorToolkit's `HDataGrid` render them.
+
+```csharp
+public class ProductList : IModelList<Product>, IModelListHighlights
+{
+    // ... IModelList<Product> properties ...
+
+    // item id -> property name -> match ranges; null when the list was not searched
+    public Dictionary<string, Dictionary<string, HighlightRange[]>>? Highlights { get; set; }
+}
+
+list.Highlights = new()
+{
+    [product.Id] = new() { [nameof(Product.Name)] = [new HighlightRange(start: 5, length: 6)] }
+};
+```
+
+`Start` and `Length` are UTF-16 offsets into the value as sent. Inner keys are C# property names; System.Text.Json does not camel-case dictionary keys. `HighlightRange.Segments(text, ranges)` splits a string into matched and unmatched parts for rendering.
+
+### IdGenerator
+
+`IdGenerator.New()` returns a short, lowercase, URL-safe public id derived from a new GUID; `IdGenerator.FromGuid(guid)` does the same for an existing one.
 
 ### QueryModelAttribute
 

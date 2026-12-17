@@ -156,6 +156,54 @@ return ModelListResult.CreateList<ProductList, Product>(items, search: "widget",
 // "Blue Widget" becomes "Blue <mark>Widget</mark>"
 ```
 
+This changes the item data itself, so the client has to render the strings as HTML. For clients that render highlights themselves (such as BlazorToolkit's `HDataGrid`), return match positions instead, as described next.
+
+### Returning Highlight Ranges (Common 10.4.0+)
+
+A list response can carry match positions next to the unchanged items by also implementing `IModelListHighlights`. It is a separate interface on purpose: adding a member to `IModelList<T>` would break every existing implementation.
+
+```csharp
+public class ProductList : IModelList<Product>, IModelListHighlights
+{
+    // ... IModelList<Product> properties as above ...
+
+    /// item id -> DTO property name -> matched ranges; null when the list was not searched
+    public Dictionary<string, Dictionary<string, HighlightRange[]>>? Highlights { get; set; }
+}
+```
+
+The server computes the ranges right after the search, so they always match what was found:
+
+```csharp
+var list = ModelListResult.CreateList<ProductList, Product>(pageItems, totalCount, pageSize, page, search: search);
+
+list.Highlights = string.IsNullOrWhiteSpace(search) ? null : pageItems.ToDictionary(
+    p => p.Id,
+    p => new Dictionary<string, HighlightRange[]>
+    {
+        [nameof(Product.Name)] = Matches(p.Name, search),
+    });
+
+static HighlightRange[] Matches(string value, string search)
+{
+    var ranges = new List<HighlightRange>();
+    for (var i = value.IndexOf(search, StringComparison.OrdinalIgnoreCase); i >= 0;
+         i = value.IndexOf(search, i + search.Length, StringComparison.OrdinalIgnoreCase))
+    {
+        ranges.Add(new HighlightRange(i, search.Length));
+    }
+    return ranges.ToArray();
+}
+```
+
+Rules:
+
+- `HighlightRange.Start` / `Length` are UTF-16 offsets into the property value **exactly as it is sent** (after any server-side formatting).
+- Use the C# property name (`nameof(Product.Name)`) as the inner key. Dictionary keys are serialized as-is, not camel-cased, so the client can look up the same name.
+- Include only items on the current page.
+
+On the client, `HighlightRange.Segments(text, ranges)` splits a string into matched and unmatched parts (ranges are sorted, clipped to the text and merged), and clients detect support with `list is IModelListHighlights`.
+
 ## Query Model Integration
 
 Combine `IModelList<T>` with query models for clean controller endpoints:

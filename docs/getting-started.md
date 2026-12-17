@@ -41,9 +41,10 @@ using DevInstance.WebServiceToolkit.Tools;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add controllers with query model binding
+// Add controllers with query model binding, and WebServiceError bodies for validation 400s
 builder.Services.AddControllers()
-    .AddWebServiceToolkitQuery();
+    .AddWebServiceToolkitQuery()
+    .AddWebServiceToolkitErrors();
 
 // Auto-register services marked with [WebService] attribute
 builder.Services.AddServerWebServices();
@@ -261,6 +262,7 @@ curl -X POST "http://localhost:5000/api/products" \
 
 ## Next Steps
 
+- [Usage Guide](USAGE.md) - Full tutorial: a paged, sorted, searchable API with highlights, end to end
 - [Query Model Binding](query-model-binding.md) - Learn more about query parameter binding
 - [Exception Handling](exception-handling.md) - Understand exception-to-HTTP mapping
 - [Service Registration](service-registration.md) - Auto-register services with DI

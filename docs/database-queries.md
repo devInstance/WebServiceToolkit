@@ -294,6 +294,16 @@ public async Task<ProductList> GetProductsAsync(ProductQueryParams queryParams)
 }
 ```
 
+### The Paginate() Extension
+
+`IQPageableExtensions.Paginate(size, page)` (namespace `DevInstance.WebServiceToolkit.Database.Queries.Extensions`) applies both calls for zero-based pages: `Skip(page * size).Take(size)`. It does nothing when `size` is null or 0, and skips nothing when `page` is null or 0.
+
+```csharp
+using DevInstance.WebServiceToolkit.Database.Queries.Extensions;
+
+var items = await query.Clone().Paginate(queryParams.PageSize, queryParams.Page).ToListAsync();
+```
+
 ## Clone() Pattern
 
 The `Clone()` method is essential for reusing query objects without affecting the original state:

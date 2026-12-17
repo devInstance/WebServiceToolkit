@@ -221,6 +221,14 @@ public class ProductQuery :
 }
 ```
 
+## Paginate() Extension
+
+`IQPageableExtensions.Paginate(size, page)` (namespace `DevInstance.WebServiceToolkit.Database.Queries.Extensions`) applies `Skip(page * size).Take(size)` for zero-based pages, and does nothing when `size` is null or 0:
+
+```csharp
+var items = await query.Clone().Paginate(pageSize, page).ExecuteAsync();
+```
+
 ## Integration with IModelList
 
 Use these query interfaces with an `IModelList<T>` implementation from the Common package (here `ProductList : IModelList<Product>`):
