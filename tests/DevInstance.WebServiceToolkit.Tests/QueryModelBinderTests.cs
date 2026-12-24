@@ -18,6 +18,55 @@ public class QueryModelBinderTests
         public DateTime? Since { get; set; }
     }
 
+    public enum Level { Low, High }
+
+    [QueryModel]
+    public class MistypedDefaults
+    {
+        [DefaultValue(10)]
+        public decimal Price { get; set; }
+        [DefaultValue(10)]
+        public decimal? MaxPrice { get; set; }
+        [DefaultValue(5)]
+        public long Size { get; set; }
+        [DefaultValue(1)]
+        public Level Level { get; set; }
+        [DefaultValue("2026-01-15")]
+        public DateOnly Day { get; set; }
+        [DefaultValue(null)]
+        public int? None { get; set; }
+    }
+
+    [QueryModel]
+    public class BrokenDefault
+    {
+        [DefaultValue("abc")]
+        public int Top { get; set; }
+    }
+
+    [Fact]
+    public void Defaults_AreConvertedToThePropertyType()
+    {
+        var ok = QueryModelBinder.TryBind<MistypedDefaults>(Request(""), out var model, out _);
+
+        Assert.True(ok);
+        Assert.Equal(10m, model.Price);
+        Assert.Equal(10m, model.MaxPrice);
+        Assert.Equal(5L, model.Size);
+        Assert.Equal(Level.High, model.Level);
+        Assert.Equal(new DateOnly(2026, 1, 15), model.Day);
+        Assert.Null(model.None);
+    }
+
+    [Fact]
+    public void Defaults_ThatCannotBeConverted_NameTheProperty()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            QueryModelBinder.TryBind<BrokenDefault>(Request(""), out _, out _));
+
+        Assert.Contains("BrokenDefault.Top", ex.Message);
+    }
+
     private static HttpRequest Request(string query)
     {
         var context = new DefaultHttpContext();

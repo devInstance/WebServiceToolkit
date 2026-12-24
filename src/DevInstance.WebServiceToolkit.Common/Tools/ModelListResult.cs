@@ -37,7 +37,7 @@ public static class ModelListResult
         {
             Count = 1,
             Items = new T[] { item },
-            Page = 1,
+            Page = 0,
             PagesCount = 1,
             TotalCount = 1,
         };
@@ -138,7 +138,8 @@ public static class ModelListResult
             pageIndex = page.Value;
             if (pageIndex >= totalPageCount)
             {
-                pageIndex = totalPageCount - 1;
+                // An empty list has no pages; its page index is still 0, not -1.
+                pageIndex = Math.Max(0, totalPageCount - 1);
             }
         }
 

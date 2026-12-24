@@ -299,7 +299,7 @@ Response:
   "items": [{ "id": "abc123", "name": "Widget", "price": 9.99 }],
   "totalCount": 1,
   "pagesCount": 1,
-  "page": 1,
+  "page": 0,
   "count": 1
 }
 ```

@@ -55,7 +55,7 @@ public class ModelListResultTests
     }
 
     [Fact]
-    public void SingleItemList_SetsPaginationMetadataToOne()
+    public void SingleItemList_SetsCountsToOneAndPageToZero()
     {
         var item = new TestItem { Name = "Test" };
 
@@ -64,7 +64,7 @@ public class ModelListResultTests
         Assert.Equal(1, result.Count);
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(1, result.PagesCount);
-        Assert.Equal(1, result.Page);
+        Assert.Equal(0, result.Page);
     }
 
     [Fact]
@@ -179,6 +179,17 @@ public class ModelListResultTests
         var result = ModelListResult.CreateList(items, top: -5);
 
         Assert.Equal(1, result.PagesCount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void CreateList_Empty_ReturnsPageZero(int page)
+    {
+        var result = ModelListResult.CreateList<TestItemList, TestItem>([], totalCount: 0, top: 10, page: page);
+
+        Assert.Equal(0, result.Page);
+        Assert.Equal(0, result.PagesCount);
     }
 
     [Fact]
@@ -468,7 +479,7 @@ public class ModelListResultTests
         Assert.Equal(1, result.Count);
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(1, result.PagesCount);
-        Assert.Equal(1, result.Page);
+        Assert.Equal(0, result.Page);
     }
 
     [Fact]

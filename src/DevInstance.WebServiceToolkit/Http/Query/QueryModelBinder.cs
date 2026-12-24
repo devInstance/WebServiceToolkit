@@ -96,7 +96,7 @@ public static class QueryModelBinder
             {
                 // Apply [DefaultValue] if declared.
                 var def = p.GetCustomAttribute<DefaultValueAttribute>();
-                if (def is not null) p.SetValue(model, def.Value);
+                if (def is not null) p.SetValue(model, ConvertDefault(def.Value, p));
                 continue;
             }
 
@@ -135,6 +135,24 @@ public static class QueryModelBinder
 
         errors = err;
         return err.Count == 0;
+    }
+
+    // [DefaultValue(10)] on a decimal property holds a boxed int, which reflection refuses to assign.
+    private static object? ConvertDefault(object? value, PropertyInfo p)
+    {
+        if (value is null || UnwrapNullable(p.PropertyType).nnType.IsInstanceOfType(value)) return value;
+        try
+        {
+            var raw = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+            var converted = ConvertOne(raw, p.PropertyType, p.Name);
+            if (p.PropertyType.IsInstanceOfType(converted)) return converted;
+        }
+        catch (FormatException)
+        {
+            // Reported below: a wrong attribute is a mistake in the model, not in the request.
+        }
+        throw new InvalidOperationException(
+            $"[DefaultValue({value})] on {p.DeclaringType?.Name}.{p.Name} cannot be converted to {p.PropertyType.Name}.");
     }
 
     private static bool IsQueryModel(Type t)

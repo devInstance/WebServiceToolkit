@@ -2,7 +2,7 @@
 
 A step-by-step tutorial and reference for building ASP.NET Core web APIs with WebServiceToolkit: query model binding, attribute-based service registration, standardized errors, paginated list responses with search highlights, and fluent database query objects.
 
-This guide covers **DevInstance.WebServiceToolkit 10.3.3**, **.Common 10.4.0** and **.Database 10.0.2** on .NET 10.
+This guide covers **DevInstance.WebServiceToolkit 10.3.4**, **.Common 10.4.1** and **.Database 10.0.2** on .NET 10.
 
 ## Table of Contents
 
@@ -23,6 +23,7 @@ This guide covers **DevInstance.WebServiceToolkit 10.3.3**, **.Common 10.4.0** a
 - [Exception Handling](#exception-handling)
 - [Pagination Support](#pagination-support)
 - [Database Query Interfaces](#database-query-interfaces)
+  - [Reusing List Logic Across Services](#reusing-list-logic-across-services)
 - [Upgrading from ModelList and ModelItem](#upgrading-from-modellist-and-modelitem)
 - [API Reference](#api-reference)
 
@@ -352,6 +353,8 @@ public class ProductService(CatalogDbContext db) : IProductService
 
 `ModelListResult.CreateList<TList, T>` fills the list envelope: it computes `PagesCount` from `totalCount` and `top`, and clamps `Page` into range. `Paginate(size, page)` applies `Skip(page * size).Take(size)` with zero-based pages.
 
+Only `InCategories` in `GetListAsync` is specific to products; the page-size check, search, sort, count, paging and `CreateList` are the same for every entity. [Reusing List Logic Across Services](#reusing-list-logic-across-services) moves them into one shared method.
+
 ### Step 7: Write the Controller
 
 Wrap each action in `HandleWebRequestAsync`. It catches any exception and returns the matching status code with a `WebServiceError` body, so actions contain no try/catch:
@@ -365,7 +368,7 @@ using Microsoft.AspNetCore.Mvc;
 public class ProductsController(IProductService service) : ControllerBase
 {
     [HttpGet]
-    public Task<ActionResult<ProductList>> GetList(ProductListParams p) =>
+    public Task<ActionResult<ProductList>> GetList([FromQuery] ProductListParams p) =>
         this.HandleWebRequestAsync<ProductList>(async () => Ok(await service.GetListAsync(p)));
 
     [HttpGet("{id}")]
@@ -394,7 +397,7 @@ public class ProductsController(IProductService service) : ControllerBase
 }
 ```
 
-The `ProductListParams p` parameter needs no `[FromQuery]`: the query model binder recognizes the `[QueryModel]` attribute. Pass an `IScopeLog` (from DevInstance.LogScope) as the second argument of `HandleWebRequestAsync` to log errors: 5xx at error level, other errors at info level.
+Put `[FromQuery]` on `[QueryModel]` parameters. The binder works from the `[QueryModel]` attribute alone, but without `[FromQuery]` an `[ApiController]` action infers a body parameter, and one that also takes a body DTO fails at startup. Pass an `IScopeLog` (from DevInstance.LogScope) as the second argument of `HandleWebRequestAsync` to log errors: 5xx at error level, other errors at info level.
 
 ### Step 8: Try It
 
@@ -613,6 +616,66 @@ Details: [pagination.md](pagination.md).
 The interfaces are ORM-agnostic and define no execution methods: add `ToArrayAsync()`, `CountAsync()` and domain filters to your query class, as in [step 5](#step-5-write-a-database-query-object). Always `Clone()` before branching a query.
 
 Details: [database-queries.md](database-queries.md).
+
+### Reusing List Logic Across Services
+
+`IQPageable`, `IQSearchable` and `IQSortable` are separate interfaces on purpose: a helper method can constrain its query type to exactly the capabilities it uses, and then work with the query object of **any** entity that has them. The interfaces define no execution methods, because those depend on your ORM, so add one small interface of your own for them:
+
+```csharp
+using DevInstance.WebServiceToolkit.Common.Model;
+using DevInstance.WebServiceToolkit.Common.Tools;
+using DevInstance.WebServiceToolkit.Database.Queries;
+using DevInstance.WebServiceToolkit.Database.Queries.Extensions;
+using DevInstance.WebServiceToolkit.Exceptions;
+
+// Execution depends on the ORM, so it is not part of the toolkit's interfaces
+public interface IQExecutable<TItem>
+{
+    Task<int> CountAsync();
+    Task<TItem[]> ToArrayAsync();
+}
+
+public static class ListQueryExtensions
+{
+    public const int MaxPageSize = 100;
+
+    public static async Task<TList> ToModelListAsync<TList, TItem, TQuery>(
+        this TQuery query, int top, int page, string? search, string sortBy, bool asc)
+        where TList : IModelList<TItem>, new()
+        where TQuery : IModelQuery<TItem, TQuery>, IQPageable<TQuery>, IQSearchable<TQuery>, IQSortable<TQuery>, IQExecutable<TItem>
+    {
+        if (top < 1 || top > MaxPageSize)
+            throw new BadRequestException($"top must be between 1 and {MaxPageSize}", "Top");
+
+        var sorted = query.Search(search ?? string.Empty).SortBy(sortBy, asc);  // IQSearchable, IQSortable
+
+        var total = await sorted.Clone().CountAsync();                           // IModelQuery, IQExecutable
+        var items = await sorted.Clone().Paginate(top, page).ToArrayAsync();     // IQPageable, IQExecutable
+
+        return ModelListResult.CreateList<TList, TItem>(
+            items,
+            totalCount: total,
+            top: top,
+            page: page,
+            sortOrder: [(sorted.IsAsc ? "+" : "-") + sorted.SortedBy],
+            search: search ?? string.Empty);
+    }
+}
+```
+
+Add `IQExecutable<Product>` to `ProductQuery` from [step 5](#step-5-write-a-database-query-object) (it already has `CountAsync()` and `ToArrayAsync()`), and the service's list method shrinks to the one filter that is specific to products:
+
+```csharp
+public Task<ProductList> GetListAsync(ProductListParams p) =>
+    NewQuery()
+        .InCategories(p.Categories)
+        .ToModelListAsync<ProductList, Product, ProductQuery>(
+            p.Top, p.Page, p.Search, p.SortBy ?? nameof(Product.Name), p.Asc);
+```
+
+`CustomerService`, `OrderService` and the rest call the same method with their own list and query types. An entity without search uses the same idea with a helper constrained to `IQPageable` and `IQSortable` only; that is why the capabilities are not one big interface.
+
+The service now depends only on its query object, not on the `DbContext`. To unit test it without a database, put the query behind an interface and let the service get it from a factory injected in the constructor instead of calling `new ProductQuery(db)`; the test's factory returns a mock.
 
 ## Upgrading from ModelList and ModelItem
 

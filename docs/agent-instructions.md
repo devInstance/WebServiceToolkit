@@ -73,7 +73,7 @@ public class ProductListParams // ?top=10&page=0&search=blue&sortBy=Price&asc=fa
 ```
 
 - `Top`, `Page`, `Search`, `SortBy`, `Asc` are the parameters BlazorToolkit's `.Top()`, `.Page()`, `.Search()`, `.Sort()` send. Keep these names. Matching ignores case; `[QueryName("x")]` renames a parameter.
-- The `[DefaultValue]` literal must match the property type. `[DefaultValue(10)]` on a `decimal` property makes every request without that parameter fail with a 500; use a property initializer (`= 10m`) there.
+- `[DefaultValue]` is converted to the property type, so `[DefaultValue(10)]` works on a `decimal` (since 10.3.4; before that it caused a 500). A property initializer works too.
 - Supported: string, bool, int, long, decimal, double, Guid, DateTime, DateOnly (`yyyy-MM-dd`), TimeOnly, enums, their nullable forms, and arrays/`List<T>` of them. No nested objects.
 
 ### Service
@@ -130,7 +130,7 @@ public class ProductService(CatalogDbContext db) : IProductService
 - `ProductQuery` is a class you write per entity. It implements `IModelQuery<Product, ProductQuery>` (`CreateNew`, `AddAsync`, `UpdateAsync`, `RemoveAsync`, `Clone`), `IQPageable<ProductQuery>` (`Skip`, `Take`), `IQSearchable<ProductQuery>` (`ByPublicId`, `Search`) and `IQSortable<ProductQuery>` (`SortBy`, `SortedBy`, `IsAsc`), from `DevInstance.WebServiceToolkit.Database.Queries`. The package has no implementation and no execution methods: add `CountAsync`, `ToArrayAsync`, `FirstOrDefaultAsync` and filters yourself. Copy the shape from step 5 of USAGE.md.
 - Query methods modify the instance. `Clone()` before counting and paging.
 - `CreateList` doesn't page, sort or search; it only fills the envelope. Always pass `totalCount`, `top` and `page`, or it reports one page. Pass `sortOrder` and `search` too, or they are set to null.
-- With no results, `CreateList` returns `Page = -1` and `PagesCount = 0`. Don't send that `Page` back as the next request's page.
+- With no results, `CreateList` returns `Page = 0` and `PagesCount = 0` (Common before 10.4.1 returned `Page = -1`).
 - Don't use `useSearchMarkup: true`: it writes `<mark>` tags into the item objects, including tracked EF entities. For highlights implement `IModelListHighlights` on the list class (USAGE.md, step 9).
 
 ### Controller

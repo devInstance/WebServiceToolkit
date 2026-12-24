@@ -14,8 +14,8 @@ WebServiceToolkit is a .NET library designed to simplify the development of ASP.
 
 | Package | Version | Description |
 |---------|---------|-------------|
-| [DevInstance.WebServiceToolkit](https://www.nuget.org/packages/DevInstance.WebServiceToolkit) | 10.3.3 | Main package with ASP.NET Core integration |
-| [DevInstance.WebServiceToolkit.Common](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Common) | 10.4.0 | Common models and attributes (no ASP.NET Core dependency) |
+| [DevInstance.WebServiceToolkit](https://www.nuget.org/packages/DevInstance.WebServiceToolkit) | 10.3.4 | Main package with ASP.NET Core integration |
+| [DevInstance.WebServiceToolkit.Common](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Common) | 10.4.1 | Common models and attributes (no ASP.NET Core dependency) |
 | [DevInstance.WebServiceToolkit.Database](https://www.nuget.org/packages/DevInstance.WebServiceToolkit.Database) | 10.0.2 | Database query interfaces |
 
 ## Prerequisites
